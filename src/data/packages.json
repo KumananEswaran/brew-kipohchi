@@ -1,0 +1,59 @@
+[
+  {
+    "id": "kopi-o",
+    "code": "KOPI-O",
+    "name": "Kopi-O",
+    "tagline": "Black. No frills. All flavour.",
+    "forWhom": "Solo travellers & tight budgets",
+    "price": 180,
+    "currency": "RM",
+    "unit": "pax",
+    "highlight": false,
+    "badge": null,
+    "image": "",
+    "features": [
+      "Self-guided route map of Ipoh's essential stops",
+      "Curated food list — no reservations needed",
+      "WhatsApp support line during your trip",
+      "Digital guide, go at your own pace"
+    ]
+  },
+  {
+    "id": "kopi-c",
+    "code": "KOPI-C",
+    "name": "Kopi-C",
+    "tagline": "Coffee, plus condensed milk. Balanced — everyone's order.",
+    "forWhom": "Couples, friends & small groups",
+    "price": 320,
+    "currency": "RM",
+    "unit": "pax",
+    "highlight": true,
+    "badge": "Most Ordered",
+    "image": "",
+    "features": [
+      "Everything in Kopi-O",
+      "Half-day small-group guide (max 6 pax)",
+      "2 reserved experiences — caves, cafe, or workshop",
+      "Priority booking on peak weekends"
+    ]
+  },
+  {
+    "id": "kopi-tarik",
+    "code": "KOPI TARIK",
+    "name": "Kopi Tarik",
+    "tagline": "Pulled tall, made to order, just for you.",
+    "forWhom": "Private groups & special occasions",
+    "price": 650,
+    "currency": "RM",
+    "unit": "pax",
+    "highlight": false,
+    "badge": null,
+    "image": "",
+    "features": [
+      "Everything in Kopi-C",
+      "Full-day private guide & vehicle",
+      "Fully customisable stops, pace & meals",
+      "After-hours & reservation-only access"
+    ]
+  }
+]

@@ -1,0 +1,40 @@
+{
+  "brand": {
+    "name": "K-Ipoh-Chi",
+    "wordmark": "K · IPOH · CHI",
+    "established": "EST. 2026"
+  },
+  "hero": {
+    "eyebrow": "Ipoh, brewed to order",
+    "headline": "Brew Your Own Ipoh.",
+    "body": "No fixed itinerary, no fixed crowd. Pick your strength — we handle the grounds. From a quick black-coffee dash through the old town, to a slow, all-day pull.",
+    "ctaPrimary": "See the Menu",
+    "ctaSecondary": "How it Works"
+  },
+  "positioning": {
+    "eyebrow": "No fixed theme — that's the point",
+    "heading": "One city. As many Ipohs as there are travellers.",
+    "body": "Old-town heritage, limestone caves, hawker stalls at 6am, hot springs past midnight — Ipoh holds all of it. We don't sell you one version of it. We sell you a strength. You tell us the taste. We pull the trip."
+  },
+  "steps": [
+    {
+      "title": "Pick your strength",
+      "body": "Kopi-O, Kopi-C, or Kopi Tarik — choose how much Ipoh you want, and how it's served."
+    },
+    {
+      "title": "Tell us your taste",
+      "body": "A short form: interests, pace, group size, dates. Two minutes, no back-and-forth."
+    },
+    {
+      "title": "We pull your trip",
+      "body": "Confirmed itinerary and, where your tier calls for it, a local guide — ready before you land."
+    }
+  ],
+  "footer": {
+    "heading": "Ready to order?",
+    "body": "Tell us your dates and we'll have your Ipoh ready to serve.",
+    "cta": "Start My Order",
+    "contactEmail": "hello@kipohchi.my",
+    "location": "Ipoh, Perak, Malaysia"
+  }
+}
