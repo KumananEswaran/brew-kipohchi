@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { createBookingAction } from "@/app/actions";
 import PLACES from "@/data/places.json";
@@ -169,7 +170,7 @@ function dateForDay(tripDate, dayIndex) { return tripDate ? addDays(tripDate, da
 
 /* =============================== styles =============================== */
 const CSS = `
-.ip{--cream:#FBF2E3;--ink:#241A14;--clay:#C88A3D;--sage:#3E6957;--paper:#F3E6CF;--line:rgba(36,26,20,.15);--soft:rgba(36,26,20,.08);position:relative;background:var(--cream);color:var(--ink);font-family:var(--font-instrument),Arial,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased;line-height:1.55;isolation:isolate;}
+.ip{--cream:#FAF6EE;--ink:#1A2420;--clay:#F0784B;--sage:#2F7A5C;--paper:#F1EAD9;--line:rgba(26,36,32,.15);--soft:rgba(26,36,32,.08);position:relative;background:var(--cream);color:var(--ink);font-family:var(--font-instrument),Arial,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased;line-height:1.55;isolation:isolate;}
 .ip *{box-sizing:border-box;}
 .ip-wrap{max-width:760px;margin:0 auto;padding:0 22px;position:relative;z-index:1;}
 .ip-disp{font-family:var(--font-bricolage),Georgia,serif;font-weight:500;line-height:1.03;letter-spacing:-.01em;margin:0;}
@@ -177,20 +178,20 @@ const CSS = `
 .ip-ital{font-family:var(--font-instrument),Arial,sans-serif;font-style:normal;font-weight:400;color:var(--ink);}
 .ip-eye{font-family:var(--font-jetbrains),monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--clay);font-weight:500;}
 .ip-mono{font-family:var(--font-jetbrains),monospace;}
-.ip-mut{color:rgba(36,26,20,.6);}
+.ip-mut{color:rgba(26,36,32,.6);}
 .ip-rule{height:1px;background:var(--line);border:0;margin:0;}
 .ip-rc{height:2px;width:48px;background:var(--clay);border:0;margin:0;}
 .ip-btn{font-family:var(--font-instrument),sans-serif;font-size:15px;font-weight:500;background:var(--clay);color:var(--cream);border:1px solid var(--clay);padding:13px 24px;border-radius:5px;cursor:pointer;display:inline-flex;align-items:center;gap:9px;transition:background .16s,transform .12s;}
-.ip-btn:hover{background:#9d5527;} .ip-btn:active{transform:translateY(1px);}
+.ip-btn:hover{background:#d9622f;} .ip-btn:active{transform:translateY(1px);}
 .ip-btn:disabled{opacity:.35;cursor:not-allowed;}
 .ip-ghost{background:transparent;color:var(--ink);border:1px solid var(--line);}
-.ip-ghost:hover{background:rgba(36,26,20,.04);}
+.ip-ghost:hover{background:rgba(26,36,32,.04);}
 .ip-sm{font-size:13.5px;padding:9px 15px;}
 .ip-link{background:none;border:0;color:var(--clay);font-family:var(--font-jetbrains),monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;padding:6px 0;}
 .ip-link:hover{text-decoration:underline;}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--clay);outline-offset:2px;}
 .ip-panel{background:var(--paper);border:1px solid var(--line);border-radius:8px;}
-.ip-chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-jetbrains),monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line);border-radius:3px;padding:4px 10px;color:rgba(36,26,20,.65);}
+.ip-chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-jetbrains),monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line);border-radius:3px;padding:4px 10px;color:rgba(26,36,32,.65);}
 .ip-chip.clay{border-color:var(--clay);color:var(--clay);}
 .ip-chip.sage{border-color:var(--sage);color:var(--sage);}
 /* map background (decorative, full-bleed, behind everything) */
@@ -200,12 +201,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .ip-pgroup{margin-bottom:28px;}
 .ip-pgrid{display:flex;flex-wrap:wrap;gap:9px;margin-top:10px;}
 .ip-pchip{font-family:var(--font-instrument),sans-serif;font-size:14.5px;background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:10px 18px;cursor:pointer;color:var(--ink);transition:border-color .14s,background .14s,transform .1s;}
-.ip-pchip:hover{border-color:rgba(36,26,20,.4);}
+.ip-pchip:hover{border-color:rgba(26,36,32,.4);}
 .ip-pchip.sel{background:var(--clay);border-color:var(--clay);color:var(--cream);}
 .ip-pchip.sel:active{transform:translateY(1px);}
 /* legacy option list (used in sheets) */
 .ip-opt{width:100%;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:16px 18px;cursor:pointer;font-size:16px;color:var(--ink);font-family:var(--font-instrument),sans-serif;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:border-color .14s,box-shadow .14s;}
-.ip-opt:hover{border-color:rgba(36,26,20,.4);}
+.ip-opt:hover{border-color:rgba(26,36,32,.4);}
 .ip-opt.sel{border-color:var(--clay);box-shadow:inset 0 0 0 1px var(--clay);background:#fff;}
 /* top */
 .ip-top{position:sticky;top:0;background:rgba(244,237,228,.92);backdrop-filter:blur(6px);z-index:20;border-bottom:1px solid var(--line);}
@@ -217,11 +218,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .ip-prog-lab{display:flex;justify-content:space-between;padding:7px 0 0;}
 /* place row */
 .ip-place{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--soft);padding:14px 4px;cursor:pointer;transition:background .12s;}
-.ip-place:hover{background:rgba(36,26,20,.03);}
+.ip-place:hover{background:rgba(26,36,32,.03);}
 .ip-place:last-child{border-bottom:0;}
 .ip-day{border-left:2px solid var(--clay);padding-left:16px;margin-bottom:10px;}
 /* sheet */
-.ip-back{position:fixed;inset:0;background:rgba(36,26,20,.42);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:ipbd .18s ease;}
+.ip-back{position:fixed;inset:0;background:rgba(26,36,32,.42);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:ipbd .18s ease;}
 @keyframes ipbd{from{opacity:0}to{opacity:1}}
 .ip-sheet{background:var(--cream);width:100%;max-width:540px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:10px 22px 26px;animation:ipup .26s cubic-bezier(.2,.8,.2,1);}
 @media(min-width:640px){.ip-back{align-items:center;}.ip-sheet{border-radius:12px;max-height:84vh;}}
@@ -243,17 +244,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .ip-bar{position:sticky;bottom:0;background:var(--cream);border-top:1px solid var(--line);padding:14px 0;display:flex;align-items:center;justify-content:space-between;gap:14px;}
 /* map toggle + illustrative map */
 .ip-toggle{display:inline-flex;border:1px solid var(--line);border-radius:5px;padding:3px;gap:2px;}
-.ip-toggle button{border:0;background:none;font-family:var(--font-jetbrains),monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:7px 14px;border-radius:3px;cursor:pointer;color:rgba(36,26,20,.6);}
+.ip-toggle button{border:0;background:none;font-family:var(--font-jetbrains),monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:7px 14px;border-radius:3px;cursor:pointer;color:rgba(26,36,32,.6);}
 .ip-toggle button.on{background:var(--clay);color:var(--cream);}
 .ip-illus{position:relative;width:100%;aspect-ratio:4/3;background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden;}
 .ip-pin{position:absolute;transform:translate(-50%,-100%);cursor:pointer;display:flex;flex-direction:column;align-items:center;}
-.ip-pin-dot{width:22px;height:22px;border-radius:50% 50% 50% 0;background:var(--clay);transform:rotate(-45deg);border:2px solid var(--paper);box-shadow:0 1px 3px rgba(36,26,20,.3);display:flex;align-items:center;justify-content:center;}
+.ip-pin-dot{width:22px;height:22px;border-radius:50% 50% 50% 0;background:var(--clay);transform:rotate(-45deg);border:2px solid var(--paper);box-shadow:0 1px 3px rgba(26,36,32,.3);display:flex;align-items:center;justify-content:center;}
 .ip-pin-dot span{transform:rotate(45deg);font-family:var(--font-jetbrains),monospace;font-size:9px;color:var(--cream);font-weight:600;}
 .ip-pin:hover .ip-pin-dot{background:var(--ink);}
 /* floating assistant */
-.ip-fab{position:fixed;right:20px;bottom:20px;z-index:30;width:52px;height:52px;border-radius:50%;background:var(--ink);color:var(--cream);border:0;cursor:pointer;box-shadow:0 4px 14px rgba(36,26,20,.28);display:flex;align-items:center;justify-content:center;transition:transform .15s;}
+.ip-fab{position:fixed;right:20px;bottom:20px;z-index:30;width:52px;height:52px;border-radius:50%;background:var(--ink);color:var(--cream);border:0;cursor:pointer;box-shadow:0 4px 14px rgba(26,36,32,.28);display:flex;align-items:center;justify-content:center;transition:transform .15s;}
 .ip-fab:hover{transform:scale(1.06);}
-.ip-fab-panel{position:fixed;right:20px;bottom:82px;z-index:30;width:min(340px,calc(100vw - 40px));background:var(--cream);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 32px rgba(36,26,20,.22);padding:14px;animation:ipup .2s ease;}
+.ip-fab-panel{position:fixed;right:20px;bottom:82px;z-index:30;width:min(340px,calc(100vw - 40px));background:var(--cream);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 32px rgba(26,36,32,.22);padding:14px;animation:ipup .2s ease;}
 @media(prefers-reduced-motion:reduce){.ip-fade,.ip-sheet,.ip-back,.ip-pulse,.ip-fab-panel{animation:none;}.ip-btn,.ip-fab{transition:none;}}
 
 /* calendar */
@@ -261,27 +262,27 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .ip-cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
 .ip-cal-nav{background:none;border:1px solid var(--line);border-radius:5px;width:28px;height:28px;cursor:pointer;color:var(--ink);font-family:var(--font-jetbrains),monospace;}
 .ip-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
-.ip-cal-dow{font-family:var(--font-jetbrains),monospace;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:rgba(36,26,20,.45);text-align:center;padding-bottom:4px;}
+.ip-cal-dow{font-family:var(--font-jetbrains),monospace;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:rgba(26,36,32,.45);text-align:center;padding-bottom:4px;}
 .ip-cal-day{aspect-ratio:1;border:0;background:none;border-radius:6px;font-family:var(--font-instrument),sans-serif;font-size:13.5px;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;}
-.ip-cal-day:hover:not(:disabled){background:rgba(36,26,20,.06);}
-.ip-cal-day:disabled{color:rgba(36,26,20,.25);cursor:not-allowed;}
+.ip-cal-day:hover:not(:disabled){background:rgba(26,36,32,.06);}
+.ip-cal-day:disabled{color:rgba(26,36,32,.25);cursor:not-allowed;}
 .ip-cal-day.sel{background:var(--clay);color:var(--cream);}
 .ip-cal-day.today{box-shadow:inset 0 0 0 1px var(--clay);}
 /* package cards */
 .ip-pkg{border:1px solid var(--line);border-radius:6px;padding:20px;cursor:pointer;background:var(--paper);transition:border-color .14s,box-shadow .14s,transform .14s;}
-.ip-pkg:hover{border-color:rgba(36,26,20,.35);}
+.ip-pkg:hover{border-color:rgba(26,36,32,.35);}
 .ip-pkg.sel{border-color:var(--clay);box-shadow:inset 0 0 0 1.5px var(--clay);background:#fff;}
 /* the featured tier (Kopi-C) reads as an upgrade at rest, not just on hover/select */
 .ip-pkg.feature{background:var(--ink);border-color:var(--ink);color:var(--cream);transform:scale(1.015);}
 .ip-pkg.feature:hover{border-color:var(--clay);}
 .ip-pkg.feature.sel{border-color:var(--clay);box-shadow:inset 0 0 0 1.5px var(--clay);background:var(--ink);}
-.ip-pkg.feature .ip-mut{color:rgba(251,242,227,.62);}
-.ip-pkg.feature .ip-chip{border-color:rgba(251,242,227,.3);color:rgba(251,242,227,.8);}
+.ip-pkg.feature .ip-mut{color:rgba(250,246,238,.62);}
+.ip-pkg.feature .ip-chip{border-color:rgba(250,246,238,.3);color:rgba(250,246,238,.8);}
 .ip-pkg.feature .ip-chip.clay{border-color:var(--clay);color:var(--clay);}
 /* hero + other full-bleed dark surfaces */
 .ip-dark{background:var(--ink);color:var(--cream);}
-.ip-dark .ip-mut{color:rgba(251,242,227,.62);}
-.ip-dark .ip-ital{color:rgba(251,242,227,.9);}
+.ip-dark .ip-mut{color:rgba(250,246,238,.62);}
+.ip-dark .ip-ital{color:rgba(250,246,238,.9);}
 /* driver card */
 .ip-driver{display:flex;gap:14px;align-items:center;padding:14px;background:var(--paper);border:1px solid var(--line);border-radius:10px;}
 .ip-driver-av{width:46px;height:46px;border-radius:50%;background:var(--clay);color:var(--cream);display:flex;align-items:center;justify-content:center;font-family:var(--font-bricolage),serif;font-size:18px;flex-shrink:0;}
@@ -308,15 +309,15 @@ function useGoogleMaps(apiKey) {
 }
 
 const MAP_STYLE = [
-  { elementType: "geometry", stylers: [{ color: "#FBF2E3" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#241A14" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#F3E6CF" }] },
+  { elementType: "geometry", stylers: [{ color: "#FAF6EE" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#1A2420" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#F1EAD9" }] },
   { featureType: "poi", elementType: "labels", stylers: [{ visibility: "off" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#F3E6CF" }] },
-  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#e3d9c8" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#c9d4c5" }] },
-  { featureType: "landscape", elementType: "geometry", stylers: [{ color: "#efe6d8" }] },
-  { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#c9bda6" }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#F1EAD9" }] },
+  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#ddd2ba" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#bfd4c8" }] },
+  { featureType: "landscape", elementType: "geometry", stylers: [{ color: "#efe6d5" }] },
+  { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#c7ba9e" }] },
 ];
 
 function directionsUrl(dayPlaces) {
@@ -475,8 +476,10 @@ export default function App() {
 
       <div className="ip-top">
         <div className="ip-wrap" style={{ display:"flex", alignItems:"center", justifyContent:"space-between", height:58 }}>
-          <Link href="/" className="ip-brand-link">
-            <span aria-hidden style={{ marginRight:8 }}>←</span>K · IPOH · CHI
+          <Link href="/" className="ip-brand-link" style={{ display:"inline-flex", alignItems:"center" }}>
+            <span aria-hidden style={{ marginRight:8 }}>←</span>
+            <Image src="/brand/jom-icon.png" alt="" width={18} height={18} style={{ marginRight:7 }} aria-hidden />
+            K · IPOH · CHI
           </Link>
           <span className="ip-mono" style={{ fontSize:10.5, letterSpacing:".12em", color:"var(--clay)", textTransform:"uppercase" }}>{STEP_LABEL[step]}</span>
         </div>
@@ -732,7 +735,7 @@ function Draft({ plan, profile, price, tripDate, mapKey, setMapKey, mapStatus, o
 
       <div style={{ display:"flex", flexWrap:"wrap", gap:8, marginTop:18, marginBottom:6 }}>
         {ANGLES.map((a) => (
-          <button key={a.key} className="ip-chip" style={{ cursor:"pointer", padding:"7px 13px", borderColor: plan.angle === a.key ? "var(--clay)" : "var(--line)", color: plan.angle === a.key ? "var(--clay)" : "rgba(36,26,20,.65)" }} onClick={() => onAngle(a.key)} title={a.blurb}>{a.name}</button>
+          <button key={a.key} className="ip-chip" style={{ cursor:"pointer", padding:"7px 13px", borderColor: plan.angle === a.key ? "var(--clay)" : "var(--line)", color: plan.angle === a.key ? "var(--clay)" : "rgba(26,36,32,.65)" }} onClick={() => onAngle(a.key)} title={a.blurb}>{a.name}</button>
         ))}
       </div>
       <p className="ip-mut" style={{ fontSize:12.5, marginBottom:10 }}>Try a different angle on the same trip, or fine-tune each stop below.</p>
@@ -788,7 +791,7 @@ function Draft({ plan, profile, price, tripDate, mapKey, setMapKey, mapStatus, o
           {plan.days.length > 1 && (
             <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginBottom:14 }}>
               {plan.days.map((d, i) => (
-                <button key={i} className="ip-chip" style={{ cursor:"pointer", borderColor: mapDay === i ? "var(--clay)" : "var(--line)", color: mapDay === i ? "var(--clay)" : "rgba(36,26,20,.65)" }} onClick={() => setMapDay(i)}>Day {i + 1}</button>
+                <button key={i} className="ip-chip" style={{ cursor:"pointer", borderColor: mapDay === i ? "var(--clay)" : "var(--line)", color: mapDay === i ? "var(--clay)" : "rgba(26,36,32,.65)" }} onClick={() => setMapDay(i)}>Day {i + 1}</button>
               ))}
             </div>
           )}
@@ -984,7 +987,7 @@ function Payment({ plan, price, avail, form, setForm, submitting, bookingError, 
         <div className="ip-serif" style={{ fontSize:17, marginBottom:12 }}>Checkout</div>
         <div style={{ marginBottom:12 }}><span className="ip-mono ip-mut" style={{ fontSize:10.5, letterSpacing:".14em", textTransform:"uppercase", display:"block", marginBottom:6 }}>Lead traveller</span><input className="ip-input" placeholder="Your name" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name:e.target.value }))} /></div>
         <div style={{ marginBottom:12 }}><span className="ip-mono ip-mut" style={{ fontSize:10.5, letterSpacing:".14em", textTransform:"uppercase", display:"block", marginBottom:6 }}>Email for documents</span><input className="ip-input" placeholder="you@example.com" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email:e.target.value }))} /></div>
-        <div className="ip-input" style={{ display:"flex", justifyContent:"space-between", alignItems:"center", background:"var(--cream)", color:"rgba(36,26,20,.5)", marginBottom:14 }}><span className="ip-mono" style={{ fontSize:13 }}>•••• •••• •••• 0000</span><span className="ip-chip">demo — no charge</span></div>
+        <div className="ip-input" style={{ display:"flex", justifyContent:"space-between", alignItems:"center", background:"var(--cream)", color:"rgba(26,36,32,.5)", marginBottom:14 }}><span className="ip-mono" style={{ fontSize:13 }}>•••• •••• •••• 0000</span><span className="ip-chip">demo — no charge</span></div>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", marginBottom:14 }}><span className="ip-serif" style={{ fontSize:16 }}>Total due</span><span className="ip-serif" style={{ fontSize:26, color:"var(--clay)" }}>{RM(price.total)}</span></div>
         {bookingError && <div style={{ marginBottom:12, fontSize:13, color:"var(--signal, #b23a2e)" }}>{bookingError}</div>}
         <button className="ip-btn" style={{ width:"100%", justifyContent:"center" }} disabled={!allOpen || submitting} onClick={onConfirm}>
@@ -1206,18 +1209,19 @@ function Picker({ used, onPick, onClose }) {
       <input className="ip-input" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom:12 }} />
       <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginBottom:12 }}>
         {[["all","All"],["heritage","Heritage"],["nature","Nature"],["food","Food"],["wellness","Wellness"],["shopping","Shopping"]].map(([k, l]) => (
-          <button key={k} className="ip-chip" style={{ cursor:"pointer", borderColor: filt === k ? "var(--clay)" : "var(--line)", color: filt === k ? "var(--clay)" : "rgba(36,26,20,.65)" }} onClick={() => setFilt(k)}>{l}</button>
+          <button key={k} className="ip-chip" style={{ cursor:"pointer", borderColor: filt === k ? "var(--clay)" : "var(--line)", color: filt === k ? "var(--clay)" : "rgba(26,36,32,.65)" }} onClick={() => setFilt(k)}>{l}</button>
         ))}
       </div>
       <div style={{ maxHeight:"46vh", overflowY:"auto" }}>
         {list.length === 0 && <div className="ip-mut" style={{ fontSize:14, padding:"14px 0" }}>Nothing left in this filter.</div>}
         {list.map((p) => (
-          <button key={p.id} className="ip-place" onClick={() => onPick(p.id)}>
+          <button key={p.id} className="ip-place" style={{ alignItems:"flex-start" }} onClick={() => onPick(p.id)}>
             <div style={{ flex:1 }}>
               <div className="ip-serif" style={{ fontSize:16 }}>{p.name}</div>
               <div className="ip-mono ip-mut" style={{ fontSize:11, marginTop:2 }}>{CATS[p.cat].tag} · {p.rating}★ · {p.entry ? RM(p.entry) : "Free"}</div>
+              <p className="ip-mut" style={{ fontSize:13, lineHeight:1.45, marginTop:6, display:"-webkit-box", WebkitLineClamp:2, WebkitBoxOrient:"vertical", overflow:"hidden" }}>{p.expect}</p>
             </div>
-            <span className="ip-mono" style={{ fontSize:18, color:"var(--clay)" }}>+</span>
+            <span className="ip-mono" style={{ fontSize:18, color:"var(--clay)", marginTop:2 }}>+</span>
           </button>
         ))}
       </div>
@@ -1245,7 +1249,7 @@ function Settings({ plan, price, setStay, setTravelers, setNights, onClose }) {
         <div className="ip-mono ip-mut" style={{ fontSize:10.5, letterSpacing:".14em", textTransform:"uppercase", marginBottom:8 }}>Where you sleep</div>
         <div style={{ display:"flex", gap:6, marginBottom:10 }}>
           {["hostel","boutique","luxury"].map((t) => (
-            <button key={t} className="ip-chip" style={{ cursor:"pointer", flex:1, justifyContent:"center", borderColor: tier === t ? "var(--clay)" : "var(--line)", color: tier === t ? "var(--clay)" : "rgba(36,26,20,.65)" }} onClick={() => setTier(t)}>{TIER_LABEL[t]}</button>
+            <button key={t} className="ip-chip" style={{ cursor:"pointer", flex:1, justifyContent:"center", borderColor: tier === t ? "var(--clay)" : "var(--line)", color: tier === t ? "var(--clay)" : "rgba(26,36,32,.65)" }} onClick={() => setTier(t)}>{TIER_LABEL[t]}</button>
           ))}
         </div>
         <div style={{ display:"grid", gap:8, maxHeight:280, overflowY:"auto" }}>

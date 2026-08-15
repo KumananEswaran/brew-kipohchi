@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import packages from "@/data/packages.json";
 import site from "@/data/site.json";
@@ -7,8 +8,11 @@ export default function Home() {
   return (
     <div className="flex flex-1 flex-col">
       <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-6 py-6 sm:px-10">
-        <span className="font-stamp text-xs uppercase tracking-[0.3em] text-milk/90 sm:text-sm">
-          {site.brand.wordmark}
+        <span className="flex items-center gap-2.5">
+          <Image src="/brand/jom-icon-white.png" alt="" width={28} height={28} className="h-7 w-7" priority aria-hidden />
+          <span className="font-stamp text-xs uppercase tracking-[0.3em] text-milk/90 sm:text-sm">
+            {site.brand.wordmark}
+          </span>
         </span>
         <Link
           href="/plan"
@@ -22,6 +26,15 @@ export default function Home() {
         {/* Hero */}
         <section className="relative flex min-h-[92vh] flex-col justify-end overflow-hidden bg-espresso px-6 pb-16 pt-32 text-milk sm:px-10 sm:pb-20">
           <HeroMark />
+          <Image
+            src="/brand/jom-icon-white.png"
+            alt=""
+            width={720}
+            height={720}
+            priority
+            aria-hidden
+            className="pointer-events-none absolute -right-16 bottom-0 z-0 h-[62vh] w-auto max-h-[560px] opacity-[0.14] sm:-right-10"
+          />
 
           <div className="relative z-10 max-w-3xl">
             <span className="font-stamp text-xs uppercase tracking-[0.25em] text-caramel">
@@ -153,16 +166,8 @@ function HeroMark() {
       {/* limestone hill skyline */}
       <path
         d="M0 360 L60 320 L110 350 L170 280 L230 340 L300 300 L360 345 L430 260 L500 335 L560 300 L630 350 L700 310 L760 345 L800 320 L800 500 L0 500 Z"
-        fill="#3a2015"
+        fill="#163f31"
       />
-      {/* cup */}
-      <g transform="translate(660,300)" stroke="#c88a3d" strokeWidth="2.5" fill="none" opacity="0.75">
-        <path d="M0 30 h64 l-8 46 a10 10 0 0 1 -10 8 h-28 a10 10 0 0 1 -10 -8 Z" />
-        <path d="M64 38 q22 -4 20 16 q-2 18 -22 16" />
-        <path d="M8 30 q-4 -14 6 -22" strokeLinecap="round" opacity="0.6" />
-        <path d="M22 30 q-4 -18 8 -28" strokeLinecap="round" opacity="0.45" />
-        <path d="M38 30 q-2 -14 8 -20" strokeLinecap="round" opacity="0.3" />
-      </g>
     </svg>
   );
 }

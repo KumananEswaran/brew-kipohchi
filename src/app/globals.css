@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --color-espresso: #2b1710;
-  --color-espresso-2: #3a2015;
-  --color-milk: #fbf2e3;
-  --color-milk-2: #f3e6cf;
-  --color-caramel: #c88a3d;
-  --color-jade: #3e6957;
-  --color-signal: #b23a2e;
-  --color-ink: #241a14;
+  --color-espresso: #1e5c48;
+  --color-espresso-2: #163f31;
+  --color-milk: #faf6ee;
+  --color-milk-2: #f1ead9;
+  --color-caramel: #f0784b;
+  --color-jade: #2f7a5c;
+  --color-signal: #c23b2e;
+  --color-ink: #1a2420;
 }
 
 @theme inline {
