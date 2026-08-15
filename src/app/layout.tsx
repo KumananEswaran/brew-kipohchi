@@ -12,6 +12,7 @@ const instrument = Instrument_Sans({
   variable: "--font-instrument",
   subsets: ["latin"],
   weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
 });
 
 const jetbrains = JetBrains_Mono({

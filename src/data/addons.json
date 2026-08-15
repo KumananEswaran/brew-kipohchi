@@ -1,0 +1,37 @@
+[
+  {
+    "id": "driver",
+    "name": "Private car & driver",
+    "price": 280,
+    "per": "day",
+    "note": "Ipoh's sights are spread out — the easiest way to cover the caves and hills."
+  },
+  {
+    "id": "walk",
+    "name": "Old Town heritage walk",
+    "price": 70,
+    "per": "person",
+    "note": "A guided loop of the shophouses, murals and lanes."
+  },
+  {
+    "id": "cave",
+    "name": "Cave adventure guide",
+    "price": 90,
+    "per": "person",
+    "note": "For the wetter, wilder cave routes — helmet & lamp included."
+  },
+  {
+    "id": "esim",
+    "name": "Local data eSIM",
+    "price": 40,
+    "per": "trip",
+    "note": "Connected the minute you land."
+  },
+  {
+    "id": "transfer",
+    "name": "Station / airport transfer",
+    "price": 60,
+    "per": "trip",
+    "note": "Met on arrival, dropped at your stay."
+  }
+]

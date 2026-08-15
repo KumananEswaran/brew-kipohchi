@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 type Package = {
   id: string;
   code: string;
@@ -87,8 +89,8 @@ export default function PackageCard({ pkg }: { pkg: Package }) {
         ))}
       </ul>
 
-      <a
-        href="#order"
+      <Link
+        href="/plan"
         className={[
           "mt-8 inline-flex items-center justify-center rounded-full px-5 py-3 font-stamp text-sm font-medium uppercase tracking-wide transition-colors",
           dark
@@ -97,7 +99,7 @@ export default function PackageCard({ pkg }: { pkg: Package }) {
         ].join(" ")}
       >
         Order {pkg.name}
-      </a>
+      </Link>
     </div>
   );
 }

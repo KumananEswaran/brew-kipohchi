@@ -1,3 +1,4 @@
+import Link from "next/link";
 import packages from "@/data/packages.json";
 import site from "@/data/site.json";
 import PackageCard from "@/components/PackageCard";
@@ -9,12 +10,12 @@ export default function Home() {
         <span className="font-stamp text-xs uppercase tracking-[0.3em] text-milk/90 sm:text-sm">
           {site.brand.wordmark}
         </span>
-        <a
-          href="#menu"
+        <Link
+          href="/plan"
           className="rounded-full border border-milk/30 px-4 py-2 font-stamp text-xs uppercase tracking-wider text-milk/90 transition-colors hover:border-milk/70 hover:text-milk"
         >
-          {site.hero.ctaPrimary}
-        </a>
+          Plan my trip
+        </Link>
       </header>
 
       <main className="flex flex-1 flex-col">
@@ -33,17 +34,17 @@ export default function Home() {
               {site.hero.body}
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-4">
-              <a
-                href="#menu"
+              <Link
+                href="/plan"
                 className="rounded-full bg-caramel px-6 py-3 font-stamp text-sm font-medium uppercase tracking-wide text-espresso transition-colors hover:bg-caramel/90"
               >
-                {site.hero.ctaPrimary}
-              </a>
+                Plan my trip →
+              </Link>
               <a
-                href="#how"
+                href="#menu"
                 className="font-stamp text-sm uppercase tracking-wide text-milk/70 underline decoration-milk/30 underline-offset-4 transition-colors hover:text-milk"
               >
-                {site.hero.ctaSecondary}
+                {site.hero.ctaPrimary}
               </a>
             </div>
           </div>
@@ -121,12 +122,12 @@ export default function Home() {
             <p className="max-w-md text-sm leading-relaxed text-milk/70">
               {site.footer.body}
             </p>
-            <a
-              href={`mailto:${site.footer.contactEmail}`}
+            <Link
+              href="/plan"
               className="mt-2 rounded-full bg-caramel px-7 py-3 font-stamp text-sm font-medium uppercase tracking-wide text-espresso transition-colors hover:bg-caramel/90"
             >
               {site.footer.cta}
-            </a>
+            </Link>
           </div>
         </section>
       </main>
