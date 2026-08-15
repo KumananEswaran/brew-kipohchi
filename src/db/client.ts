@@ -96,6 +96,18 @@ export async function reportIssue(token: string, description: string) {
   `;
 }
 
+export async function getIssuesForToken(token: string) {
+  const db = sql();
+  const rows = await db`
+    select i.id, i.description, i.status, i.raised_at
+    from issues i
+    join bookings b on b.id = i.booking_id
+    where b.access_token = ${token}
+    order by i.raised_at desc
+  `;
+  return rows as { id: number; description: string; status: string; raised_at: string }[];
+}
+
 export async function submitFeedback(token: string, rating: number, comment: string | null) {
   const db = sql();
   const rows = await db`select id from bookings where access_token = ${token} limit 1`;

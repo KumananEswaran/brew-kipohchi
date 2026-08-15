@@ -5,6 +5,7 @@ import {
   getBookingByToken,
   updateBookingProgress,
   reportIssue,
+  getIssuesForToken,
   submitFeedback,
   type NewBooking,
 } from "@/db/client";
@@ -25,6 +26,7 @@ export async function createBookingAction(input: NewBooking) {
 export async function getTripAction(token: string) {
   const booking = await getBookingByToken(token);
   if (!booking) return null;
+  const issues = await getIssuesForToken(token);
   return {
     id: booking.id,
     accessToken: booking.access_token,
@@ -38,6 +40,7 @@ export async function getTripAction(token: string) {
     totalPrice: booking.total_price,
     status: booking.status,
     progress: booking.progress,
+    issues,
   };
 }
 
@@ -48,6 +51,7 @@ export async function updateProgressAction(token: string, progress: Record<strin
 export async function reportIssueAction(token: string, description: string) {
   if (!description.trim()) throw new Error("Describe the issue first.");
   await reportIssue(token, description.trim());
+  return getIssuesForToken(token);
 }
 
 export async function submitFeedbackAction(token: string, rating: number, comment: string) {

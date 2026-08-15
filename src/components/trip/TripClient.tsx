@@ -11,6 +11,7 @@ import {
 } from "@/app/actions";
 
 type Place = (typeof PLACES)[number];
+type Issue = { id: number; description: string; status: string; raised_at: string };
 type Booking = {
   id: number;
   accessToken: string;
@@ -24,6 +25,7 @@ type Booking = {
   totalPrice: number;
   status: string;
   progress: Record<string, unknown>;
+  issues: Issue[];
 };
 
 const byId = (id: string): Place | undefined =>
@@ -146,7 +148,7 @@ export default function TripClient({ booking }: { booking: Booking }) {
         </p>
       )}
 
-      <IssueForm token={booking.accessToken} />
+      <IssueForm token={booking.accessToken} initialIssues={booking.issues} />
       <FeedbackForm token={booking.accessToken} />
 
       <footer className="mt-16 border-t border-ink/10 pt-6 text-center font-stamp text-[11px] uppercase tracking-wider text-ink/35">
@@ -156,7 +158,20 @@ export default function TripClient({ booking }: { booking: Booking }) {
   );
 }
 
-function IssueForm({ token }: { token: string }) {
+const ISSUE_STATUS_LABEL: Record<string, string> = {
+  open: "Needs attention",
+  acknowledged: "Being looked at",
+  resolved: "Resolved",
+};
+
+function IssueForm({
+  token,
+  initialIssues,
+}: {
+  token: string;
+  initialIssues: Issue[];
+}) {
+  const [issues, setIssues] = useState(initialIssues);
   const [text, setText] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
     "idle"
@@ -165,9 +180,10 @@ function IssueForm({ token }: { token: string }) {
   async function submit() {
     setStatus("sending");
     try {
-      await reportIssueAction(token, text);
-      setStatus("sent");
+      const fresh = await reportIssueAction(token, text);
+      setIssues(fresh);
       setText("");
+      setStatus("sent");
     } catch {
       setStatus("error");
     }
@@ -180,35 +196,50 @@ function IssueForm({ token }: { token: string }) {
       </div>
       <p className="mt-2 text-sm text-ink/70">
         Tell us what's happening — this reaches our team directly, not a
-        guide's phone.
+        guide's phone. Report as many as you need to, any time.
       </p>
-      {status === "sent" ? (
-        <p className="mt-3 text-sm font-medium text-jade">
-          Got it — we're on it.
-        </p>
-      ) : (
-        <>
-          <textarea
-            className="mt-3 w-full rounded-lg border border-ink/15 bg-white p-3 text-sm"
-            rows={3}
-            placeholder="e.g. our guide hasn't shown up at the pickup point"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-          {status === "error" && (
-            <p className="mt-2 text-xs text-signal">
-              Couldn't send that — try again.
-            </p>
-          )}
-          <button
-            onClick={submit}
-            disabled={!text.trim() || status === "sending"}
-            className="mt-3 rounded-full bg-signal px-5 py-2 font-stamp text-xs uppercase tracking-wide text-milk disabled:opacity-40"
-          >
-            {status === "sending" ? "Sending…" : "Report issue"}
-          </button>
-        </>
+
+      {issues.length > 0 && (
+        <div className="mt-4 flex flex-col gap-2">
+          {issues.map((iss) => (
+            <div
+              key={iss.id}
+              className="rounded-lg bg-white/70 px-3 py-2 text-sm"
+            >
+              <p className="text-ink/85">{iss.description}</p>
+              <p className="mt-1 font-stamp text-[10.5px] uppercase tracking-wide text-ink/40">
+                {ISSUE_STATUS_LABEL[iss.status] ?? iss.status}
+              </p>
+            </div>
+          ))}
+        </div>
       )}
+
+      {status === "sent" && (
+        <p className="mt-3 text-sm font-medium text-jade">
+          Got it — we're on it. Something else? Just add it below.
+        </p>
+      )}
+
+      <textarea
+        className="mt-3 w-full rounded-lg border border-ink/15 bg-white p-3 text-sm"
+        rows={3}
+        placeholder="e.g. our guide hasn't shown up at the pickup point"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+      {status === "error" && (
+        <p className="mt-2 text-xs text-signal">
+          Couldn't send that — try again.
+        </p>
+      )}
+      <button
+        onClick={submit}
+        disabled={!text.trim() || status === "sending"}
+        className="mt-3 rounded-full bg-signal px-5 py-2 font-stamp text-xs uppercase tracking-wide text-milk disabled:opacity-40"
+      >
+        {status === "sending" ? "Sending…" : "Report issue"}
+      </button>
     </div>
   );
 }
