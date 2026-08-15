@@ -1037,7 +1037,7 @@
   {
     "id": "p70",
     "name": "Gerbang Malam Ipoh",
-    "cat": "food",
+    "cat": "shopping",
     "sub": "Nightly Retail Market",
     "rating": 4.1,
     "reviews": 2246,
@@ -1905,21 +1905,6 @@
     "link": "https://www.google.com/maps/place/?q=place_id:ChIJBcCvLwDtyjERl3MEBFz3eKs"
   },
   {
-    "id": "p128",
-    "name": "Funtasi Land @ Sentra Mall",
-    "cat": "food",
-    "sub": "Indoor Arcade / Playground",
-    "rating": 4.8,
-    "reviews": 170,
-    "entry": 0,
-    "area": "city",
-    "address": "Lot S22-S27, 2nd Floor, Sentra Mall Ipoh Klebang, 31200 Ipoh, Perak",
-    "hours": "Daily 10:00–22:00",
-    "expect": "A huge, modern arcade with 200+ machines and games for all ages, bright and well-lit with plenty of photo spots.",
-    "know": "Kids can easily spend 3–4 hours here — bring a stored-value card and budget accordingly.",
-    "link": "https://www.google.com/maps/place/?q=place_id:ChIJ2xObnZiTyjERGexB-wd2Dck"
-  },
-  {
     "id": "p129",
     "name": "Texas Chicken Soho Ipoh",
     "cat": "food",
@@ -1935,36 +1920,6 @@
     "link": "https://www.google.com/maps/place/?q=place_id:ChIJ56lCwWbsyjER7HAwGIUZpa4"
   },
   {
-    "id": "p130",
-    "name": "Gloob by Funtasi Land",
-    "cat": "food",
-    "sub": "Indoor Playground (younger kids)",
-    "rating": 4,
-    "reviews": 10,
-    "entry": 0,
-    "area": "city",
-    "address": "Lot S13, S15, S15A, 2nd Floor, Sentra Mall Ipoh Klebang, 31200 Ipoh, Perak",
-    "hours": "Daily 10:00–22:00",
-    "expect": "A separate, more toddler-focused indoor playground next to Funtasi Land's arcade, with package pricing.",
-    "know": "Small sample size (10 reviews); a couple of reviews mention poor ventilation — worth checking on a hot day.",
-    "link": "https://www.google.com/maps/place/?q=place_id:ChIJLdo-7eqTyjERy-a7-UI_HX0"
-  },
-  {
-    "id": "p131",
-    "name": "Ampang Superbowl @ Ipoh Parade",
-    "cat": "food",
-    "sub": "Bowling Alley",
-    "rating": 3.8,
-    "reviews": 381,
-    "entry": 0,
-    "area": "city",
-    "address": "Lot-T23, 3rd Floor, Ipoh Parade Shopping Center, Jalan Sultan Abdul Jalil, 30450 Ipoh, Perak",
-    "hours": "Daily 10:30–00:00",
-    "expect": "A 30+ lane bowling centre inside Ipoh Parade mall, affordable and good for groups, though equipment shows its age.",
-    "know": "Book lanes ahead for large groups — they can split bookings across more lanes to shorten wait times.",
-    "link": "https://www.google.com/maps/place/?q=place_id:ChIJk0tuF2HsyjER-RawfTHmSGM"
-  },
-  {
     "id": "p132",
     "name": "Yik Foong Theme Park",
     "cat": "food",
@@ -1978,20 +1933,5 @@
     "expect": "A multi-activity indoor centre with go-karting, arcade games, VR and a small bowling alley.",
     "know": "Service and equipment reliability draw mixed reviews — call ahead to confirm go-kart availability.",
     "link": "https://www.google.com/maps/place/?q=place_id:ChIJhZ-dVTztyjER8xoS141Fhow"
-  },
-  {
-    "id": "p133",
-    "name": "Lite Superbowl JB 9 Angsana Ipoh Mall",
-    "cat": "food",
-    "sub": "Bowling Alley",
-    "rating": 3.1,
-    "reviews": 83,
-    "entry": 0,
-    "area": "city",
-    "address": "2nd Floor, Angsana Ipoh Mall, Jalan Raja Ashman Shah, 30450 Ipoh, Perak",
-    "hours": "Daily 10:00–00:00",
-    "expect": "A newer bowling centre with clean facilities, though lane and ball-return reliability issues are frequently reported.",
-    "know": "Confirm lane condition with staff before starting a long game session.",
-    "link": "https://www.google.com/maps/place/?q=place_id:ChIJEUh3UHztyjER2gfw9pU-DjQ"
   }
 ]
