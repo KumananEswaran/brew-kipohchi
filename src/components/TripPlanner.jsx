@@ -73,11 +73,11 @@ const PREF_GROUPS = [
 const ROOM_OPTIONS = {
   solo:    [["single","A single room"],["any","No preference"]],
   couple:  [["double","One bed, for two"],["twin","Two beds"],["any","No preference"]],
-  family:  [["together","One room, extra beds for the kids"],["split","Two connecting rooms"],["any","No preference"]],
+  family:  [["shared","Shared room"],["separate","Separate rooms"],["any","No preference"]],
   friends: [["together","One room, extra bed"],["split","Split across two rooms"],["any","No preference"]],
 };
 const ROOM_LABEL = {
-  single:"A single room", double:"One bed", twin:"Twin beds",
+  single:"A single room", double:"One bed", twin:"Twin beds", shared:"Shared room", separate:"Separate rooms",
   together:"One room together", split:"Split across rooms", any:"No preference",
 };
 
@@ -666,6 +666,10 @@ function Prefs({ answers, setAnswers, allAnswered, onBack, onDone }) {
         const stillValid = (ROOM_OPTIONS[v] || ROOM_OPTIONS.couple).some(([id]) => id === a.room);
         if (!stillValid) delete next.room;
       }
+      // the "connected rooms" follow-up only makes sense for family +
+      // separate rooms — clear it the moment either condition stops holding
+      if (g.id === "room" && v !== "separate") delete next.roomConnected;
+      if (g.id === "group" && v !== "family") delete next.roomConnected;
       return next;
     }
     const cur = a[g.id] || [];
@@ -673,6 +677,7 @@ function Prefs({ answers, setAnswers, allAnswered, onBack, onDone }) {
     return { ...a, [g.id]: nextList };
   });
   const doneCount = PREF_GROUPS.filter((g) => (g.multi ? (answers[g.id] || []).length > 0 : answers[g.id])).length;
+  const showConnectedRooms = answers.group === "family" && answers.room === "separate";
   return (
     <div className="ip-fade" style={{ paddingTop:8 }}>
       <div className="ip-eye" style={{ marginBottom:14 }}>Step 03 · Preferences</div>
@@ -692,6 +697,17 @@ function Prefs({ answers, setAnswers, allAnswered, onBack, onDone }) {
                 <button key={v} className={"ip-pchip " + (isSel(g, v) ? "sel" : "")} aria-pressed={isSel(g, v)} onClick={() => pick(g, v)}>{l}</button>
               ))}
             </div>
+            {g.id === "room" && showConnectedRooms && (
+              <label className="ip-fade" style={{ marginTop:10, display:"flex", alignItems:"center", gap:9, cursor:"pointer", fontSize:14 }}>
+                <input
+                  type="checkbox"
+                  checked={!!answers.roomConnected}
+                  onChange={(e) => setAnswers((a) => ({ ...a, roomConnected: e.target.checked }))}
+                  style={{ width:17, height:17, accentColor:"var(--clay)" }}
+                />
+                Connected rooms preferred
+              </label>
+            )}
           </div>
         );
       })}
@@ -749,7 +765,8 @@ function Draft({ plan, profile, price, tripDate, mapKey, setMapKey, mapStatus, o
       </div>
       <p className="ip-mut" style={{ fontSize:13.5, marginBottom:14 }}>
         Staying at <b>{stay.name}</b> · {plan.travelers} {plan.travelers === 1 ? "traveller" : "travellers"}
-        {profile.room ? " · " + (ROOM_LABEL[profile.room] || profile.room) : ""}.
+        {profile.room ? " · " + (ROOM_LABEL[profile.room] || profile.room) : ""}
+        {profile.roomConnected ? " (connected preferred)" : ""}.
       </p>
 
       {view === "list" && (
@@ -1016,7 +1033,9 @@ function Invoice({ plan, price, booking, tripDate, notifyDone, profile }) {
   const [open, setOpen] = useState("itinerary");
   const stay = stayById(plan.stayId);
   const driver = plan.addOns.includes("driver") ? driverFor(booking.ref) : null;
-  const roomLabel = profile?.room ? (ROOM_LABEL[profile.room] || profile.room) : null;
+  const roomLabel = profile?.room
+    ? (ROOM_LABEL[profile.room] || profile.room) + (profile.roomConnected ? " (connected preferred)" : "")
+    : null;
   const download = () => {
     let t = "K-IPOH-CHI · IPOH ITINERARY\n" + booking.ref + "\nLead: " + booking.name + "\nStay: " + stay.name + " (" + plan.nights + " nights)\n" + (roomLabel ? "Room: " + roomLabel + "\n" : "") + "\n";
     plan.days.forEach((d, i) => { t += "Day " + (i + 1) + (tripDate ? " · " + fmtDate(dateForDay(tripDate, i)) : "") + "\n"; d.slots.forEach((id) => { const p = byId(id); t += "  · " + p.name + " — " + p.hours + "\n    " + p.link + "\n"; }); t += "\n"; });
