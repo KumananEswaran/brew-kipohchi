@@ -537,7 +537,7 @@ export default function App() {
 
       <footer className="ip-wrap" style={{ padding:"22px 22px 40px", borderTop:"1px solid var(--line)", marginTop:10, display:"flex", justifyContent:"space-between", flexWrap:"wrap", gap:8 }}>
         <span className="ip-mono ip-mut" style={{ fontSize:10.5, letterSpacing:".12em", textTransform:"uppercase" }}>Ipoh · real places, real Google ratings</span>
-        <span className="ip-mut" style={{ fontSize:12 }}>Demo — nothing is really booked or charged.</span>
+        <span className="ip-mut" style={{ fontSize:12 }}>Prices in MYR · Cancel free up to 48h before arrival.</span>
       </footer>
     </div>
   );
@@ -1004,11 +1004,11 @@ function Payment({ plan, price, avail, form, setForm, submitting, bookingError, 
         <div className="ip-serif" style={{ fontSize:17, marginBottom:12 }}>Checkout</div>
         <div style={{ marginBottom:12 }}><span className="ip-mono ip-mut" style={{ fontSize:10.5, letterSpacing:".14em", textTransform:"uppercase", display:"block", marginBottom:6 }}>Lead traveller</span><input className="ip-input" placeholder="Your name" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name:e.target.value }))} /></div>
         <div style={{ marginBottom:12 }}><span className="ip-mono ip-mut" style={{ fontSize:10.5, letterSpacing:".14em", textTransform:"uppercase", display:"block", marginBottom:6 }}>Email for documents</span><input className="ip-input" placeholder="you@example.com" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email:e.target.value }))} /></div>
-        <div className="ip-input" style={{ display:"flex", justifyContent:"space-between", alignItems:"center", background:"var(--cream)", color:"rgba(26,36,32,.5)", marginBottom:14 }}><span className="ip-mono" style={{ fontSize:13 }}>•••• •••• •••• 0000</span><span className="ip-chip">demo — no charge</span></div>
+        <div className="ip-input" style={{ display:"flex", justifyContent:"space-between", alignItems:"center", background:"var(--cream)", color:"rgba(26,36,32,.5)", marginBottom:14 }}><span className="ip-mono" style={{ fontSize:13 }}>•••• •••• •••• 0000</span><span className="ip-chip">secure checkout</span></div>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", marginBottom:14 }}><span className="ip-serif" style={{ fontSize:16 }}>Total due</span><span className="ip-serif" style={{ fontSize:26, color:"var(--clay)" }}>{RM(price.total)}</span></div>
         {bookingError && <div style={{ marginBottom:12, fontSize:13, color:"var(--signal, #b23a2e)" }}>{bookingError}</div>}
         <button className="ip-btn" style={{ width:"100%", justifyContent:"center" }} disabled={!allOpen || submitting} onClick={onConfirm}>
-          {submitting ? "Confirming…" : allOpen ? "Pay & confirm (demo) →" : "Waiting on availability…"}
+          {submitting ? "Confirming…" : allOpen ? "Pay & confirm →" : "Waiting on availability…"}
         </button>
       </div>
       <button className="ip-link" style={{ marginTop:18 }} onClick={onBack}>← Back to pricing</button>
@@ -1040,7 +1040,7 @@ function Invoice({ plan, price, booking, tripDate, notifyDone, profile }) {
     let t = "K-IPOH-CHI · IPOH ITINERARY\n" + booking.ref + "\nLead: " + booking.name + "\nStay: " + stay.name + " (" + plan.nights + " nights)\n" + (roomLabel ? "Room: " + roomLabel + "\n" : "") + "\n";
     plan.days.forEach((d, i) => { t += "Day " + (i + 1) + (tripDate ? " · " + fmtDate(dateForDay(tripDate, i)) : "") + "\n"; d.slots.forEach((id) => { const p = byId(id); t += "  · " + p.name + " — " + p.hours + "\n    " + p.link + "\n"; }); t += "\n"; });
     if (driver) t += "Driver: " + driver.name + " · " + driver.car + " · " + driver.plate + " · " + driver.phone + "\n\n";
-    t += "Total (demo): " + RM(price.total) + "\n";
+    t += "Total: " + RM(price.total) + "\n";
     const url = URL.createObjectURL(new Blob([t], { type:"text/plain" }));
     const a = document.createElement("a"); a.href = url; a.download = booking.ref + "-ipoh.txt"; a.click(); URL.revokeObjectURL(url);
   };
@@ -1061,7 +1061,7 @@ function Invoice({ plan, price, booking, tripDate, notifyDone, profile }) {
           <div className="ip-mono" style={{ fontSize:10, letterSpacing:".14em", textTransform:"uppercase", color:"var(--clay)", marginBottom:6 }}>Your trip link — bookmark this</div>
           <p style={{ fontSize:13.5, margin:"0 0 8px", lineHeight:1.5 }}>No password needed. Come back to this link on the day — it's how you mark stops, report an issue, and leave feedback afterward.</p>
           <a href={"/trip/" + booking.accessToken} className="ip-mono" style={{ fontSize:13, color:"var(--ink)", wordBreak:"break-all" }}>
-            {(typeof window !== "undefined" ? window.location.host : "kipohchi.my") + "/trip/" + booking.accessToken}
+            {(typeof window !== "undefined" ? window.location.host : "www.kjom.cloud") + "/trip/" + booking.accessToken}
           </a>
         </div>
       )}
@@ -1123,7 +1123,7 @@ function Invoice({ plan, price, booking, tripDate, notifyDone, profile }) {
             <div key={k} style={{ display:"flex", justifyContent:"space-between", fontSize:13.5, padding:"4px 0" }}><span className="ip-mut">{k}</span><span className="ip-mono">{RM(v)}</span></div>
           ))}
           <hr className="ip-rule" style={{ margin:"10px 0" }} />
-          <div style={{ display:"flex", justifyContent:"space-between" }}><span className="ip-serif" style={{ fontSize:15 }}>Paid (demo)</span><span className="ip-mono" style={{ fontSize:15, color:"var(--clay)" }}>{RM(price.total)}</span></div>
+          <div style={{ display:"flex", justifyContent:"space-between" }}><span className="ip-serif" style={{ fontSize:15 }}>Paid</span><span className="ip-mono" style={{ fontSize:15, color:"var(--clay)" }}>{RM(price.total)}</span></div>
         </div>
       )}
       <div style={{ marginTop:32 }}>
