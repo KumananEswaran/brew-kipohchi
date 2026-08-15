@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Link from "next/link";
+import { createBookingAction } from "@/app/actions";
 import PLACES from "@/data/places.json";
 import STAYS from "@/data/stays.json";
 import ADDONS from "@/data/addons.json";
@@ -26,6 +27,15 @@ const CATS = {
   shopping: { label: "Malls & markets",    tag: "Shopping" },
 };
 
+/* interest is multi-select now — render a short human list from however many are picked */
+function interestLabel(interests) {
+  const list = (interests || []).map((k) => CATS[k]?.tag).filter(Boolean);
+  if (list.length === 0) return "wide-open";
+  if (list.length === 1) return list[0].toLowerCase();
+  if (list.length === 2) return list.join(" & ").toLowerCase();
+  return list.slice(0, -1).join(", ").toLowerCase() + " & " + list[list.length - 1].toLowerCase();
+}
+
 
 
 
@@ -35,10 +45,12 @@ const TIER_ORDER = ["hostel","boutique","luxury"];
 const bumpTier = (current, to) => (!to || TIER_ORDER.indexOf(to) <= TIER_ORDER.indexOf(current)) ? current : to;
 
 /* the requested user flow, mapped onto steps */
-const STEPS = ["access","dates","prefs","draft","package","pricing","payment","invoice","trip","review","refine"];
+/* the booking flow ends at invoice — what happens on the actual travel
+   dates lives at /trip/[accessToken], not in this in-session state machine */
+const STEPS = ["access","dates","prefs","draft","package","pricing","payment","invoice"];
 const STEP_LABEL = {
   access:"Welcome", dates:"Trip dates", prefs:"Preferences", draft:"Itinerary draft", package:"Package",
-  pricing:"Pricing", payment:"Payment", invoice:"Invoice & details", trip:"On your trip", review:"Review", refine:"Next time",
+  pricing:"Pricing", payment:"Payment", invoice:"Invoice & details",
 };
 
 /* single-page preference model — dates now own trip length, so this owns who/how/what/where-sleep */
@@ -46,12 +58,27 @@ const PREF_GROUPS = [
   { id:"group", label:"Who's coming", help:"Shapes rooms and pacing.",
     options:[["solo","Just me"],["couple","The two of us"],["family","Family, with kids"],["friends","A group of friends"]] },
   { id:"pace", label:"Each day's pace", help:"How much to fit in.",
-    options:[["gentle","Gentle · 2 stops"],["balanced","Balanced · 3 stops"],["full","Full · 4 stops"]] },
-  { id:"interest", label:"What pulls you here", help:"Your main thread — we weave the rest in.",
+    options:[["gentle","Gentle"],["balanced","Balanced"],["full","Full"]] },
+  { id:"interest", label:"What pulls you here", help:"Pick as many as fit — we weave them all in.", multi:true,
     options:[["heritage","Heritage & temples"],["nature","Nature & caves"],["food","Food & dim sum"],["wellness","Hot springs & calm"],["shopping","Malls & markets"]] },
   { id:"stayTier", label:"Where you'll sleep", help:"A style — you'll pick the exact place next.",
     options:[["hostel","A friendly hostel"],["boutique","A boutique hotel"],["luxury","A luxury retreat"]] },
+  // options depend on group size — a bed-type question doesn't mean much
+  // for a family of 4, and a room-splitting question is overkill for one
+  { id:"room", label:"How you'll sleep", help:"We pass this straight to the hotel.",
+    optionsFor: (answers) => ROOM_OPTIONS[answers.group] || ROOM_OPTIONS.couple },
 ];
+
+const ROOM_OPTIONS = {
+  solo:    [["single","A single room"],["any","No preference"]],
+  couple:  [["double","One bed, for two"],["twin","Two beds"],["any","No preference"]],
+  family:  [["together","One room, extra beds for the kids"],["split","Two connecting rooms"],["any","No preference"]],
+  friends: [["together","One room, extra bed"],["split","Split across two rooms"],["any","No preference"]],
+};
+const ROOM_LABEL = {
+  single:"A single room", double:"One bed", twin:"Twin beds",
+  together:"One room together", split:"Split across rooms", any:"No preference",
+};
 
 const GROUP_TRAVELERS = { solo:1, couple:2, family:4, friends:3 };
 
@@ -74,7 +101,8 @@ function variantBoost(p, v) {
 function buildItinerary(profile, variant, nights) {
   const perDay = { gentle:2, balanced:3, full:4 }[variant.pace];
   const days = Number(nights);
-  const sc = (p) => conf(p) + variantBoost(p, variant.emphasis) + (p.cat === profile.interest ? 1.4 : 0);
+  const interests = profile.interest || [];
+  const sc = (p) => conf(p) + variantBoost(p, variant.emphasis) + (interests.includes(p.cat) ? 1.4 : 0);
   const pool = PLACES.slice().sort((a, b) => sc(b) - sc(a));
   const foods = pool.filter((p) => p.cat === "food");
   const nonFood = pool.filter((p) => p.cat !== "food");
@@ -138,38 +166,6 @@ function packagePreview(plan, pkg) {
 function addDays(iso, n) { const d = new Date(iso); d.setDate(d.getDate() + n); return d; }
 function fmtDate(d, opts) { return d ? d.toLocaleDateString("en-MY", opts || { weekday:"short", day:"numeric", month:"short" }) : ""; }
 function dateForDay(tripDate, dayIndex) { return tripDate ? addDays(tripDate, dayIndex) : null; }
-
-/* ------------------------ trip bucket list ------------------------ */
-const BUCKET_GENERIC = {
-  heritage: ["Talk to a local about its history", "Notice one small detail most people walk past", "Learn a new word from a sign or plaque", "Take a photo you won't find on a postcard"],
-  nature:   ["Sit still for five minutes and just listen", "Spot three different plants or creatures", "Get your shoes properly dirty", "Find the view the crowds miss"],
-  food:     ["Order something you can't read the name of", "Ask what the owner's personal favourite is", "Eat it the way locals do", "Try the condiment on the table, not the one you'd pick"],
-  wellness: ["Stay in until your fingers prune", "Have a slow, unhurried drink afterward", "Leave your phone in the bag for twenty minutes", "Say thanks to whoever's looking after the place"],
-  shopping: ["Haggle for something small, just for the fun of it", "Find one thing you didn't expect to see", "Ask a stallholder how long they've been trading", "Buy a gift for someone, not yourself"],
-};
-const BUCKET_BONUS = [
-  ["concubine lane", "Spot a piece of street art or a mural"],
-  ["kellie's castle", "Find the entrance to the underground tunnel"],
-  ["kallumalai", "Watch the resident peacocks for a minute"],
-  ["gua tempurung", "Touch a stalactite — carefully"],
-  ["birch memorial", "Picture it lit up after dark"],
-  ["night market", "Pick the stall with the longest queue"],
-  ["kledang", "Name three landmarks from the top"],
-  ["sam poh tong", "Find the turtle pond"],
-  ["han chin pet soo", "Spot the original opium-smoking exhibit"],
-  ["tambun musk melon", "Taste a melon variety you've never had"],
-  ["banjaran hotsprings", "Stay in the water till your fingers prune"],
-  ["alexander yong", "Get a postcard mailed home from the studio"],
-  ["time tunnel", "Sit in the vintage barber's chair"],
-  ["heritage trail", "Find a mural not on the official map"],
-  ["clock tower", "Picture it lit up after dark"],
-];
-function bucketListFor(place) {
-  const generic = (BUCKET_GENERIC[place.cat] || BUCKET_GENERIC.heritage).slice(0, 4);
-  const hit = BUCKET_BONUS.find(([k]) => place.name.toLowerCase().includes(k));
-  return hit ? [...generic, hit[1]] : generic;
-}
-const ckey = (di, si) => di + "-" + si;
 
 /* =============================== styles =============================== */
 const CSS = `
@@ -286,23 +282,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .ip-dark{background:var(--ink);color:var(--cream);}
 .ip-dark .ip-mut{color:rgba(251,242,227,.62);}
 .ip-dark .ip-ital{color:rgba(251,242,227,.9);}
-/* checkpoint timeline */
-.ip-ckpt{border:1px solid var(--line);border-radius:6px;background:var(--paper);margin-bottom:12px;overflow:hidden;}
-/* the stop you're at right now, not just a bullet in a list */
-.ip-ckpt.now{background:var(--ink);border-color:var(--ink);color:var(--cream);}
-.ip-ckpt.now .ip-mut{color:rgba(251,242,227,.62);}
-.ip-ckpt.now .ip-bucket-row{border-bottom-color:rgba(251,242,227,.12);}
-.ip-ckpt.now .ip-cb{border-color:rgba(251,242,227,.4);background:transparent;}
-.ip-ckpt-h{width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;background:none;border:0;cursor:pointer;text-align:left;}
-.ip-ckpt-num{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-jetbrains),monospace;font-size:12px;flex-shrink:0;border:1.5px solid var(--line);color:rgba(36,26,20,.5);}
-.ip-ckpt-num.done{background:var(--sage);border-color:var(--sage);color:var(--cream);}
-.ip-ckpt-num.now{background:var(--clay);border-color:var(--clay);color:var(--cream);}
-.ip-bucket-row{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--soft);cursor:pointer;}
-.ip-bucket-row:last-child{border-bottom:0;}
-.ip-cb{width:18px;height:18px;border-radius:4px;border:1.5px solid var(--line);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;background:#fff;}
-.ip-cb.on{background:var(--sage);border-color:var(--sage);}
-.ip-bucket-text{font-size:14px;line-height:1.4;}
-.ip-bucket-text.done{color:rgba(36,26,20,.45);text-decoration:line-through;}
 /* driver card */
 .ip-driver{display:flex;gap:14px;align-items:center;padding:14px;background:var(--paper);border:1px solid var(--line);border-radius:10px;}
 .ip-driver-av{width:46px;height:46px;border-radius:50%;background:var(--clay);color:var(--cream);display:flex;align-items:center;justify-content:center;font-family:var(--font-bricolage),serif;font-size:18px;flex-shrink:0;}
@@ -380,7 +359,6 @@ function driverFor(ref) {
 export default function App() {
   const [step, setStep] = useState("access");
   const [answers, setAnswers] = useState({});
-  const [returning, setReturning] = useState(false);
   const [tripDate, setTripDate] = useState(null);
   const [nights, setNights] = useState(2);
   const [plan, setPlan] = useState(null);
@@ -389,12 +367,11 @@ export default function App() {
   const [avail, setAvail] = useState({});
   const [form, setForm] = useState({ name:"", email:"" });
   const [booking, setBooking] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState(null);
   const [notifyDone, setNotifyDone] = useState(false);
-  const [visited, setVisited] = useState({});
-  const [bucketDone, setBucketDone] = useState({});
   const [chat, setChat] = useState([{ who:"bot", text:"Hi — I'm your Ipoh trip desk. Ask about changing a stop, what to pack, or where to eat. Type \"human\" for a person." }]);
   const [chatIn, setChatIn] = useState("");
-  const [survey, setSurvey] = useState({ stars:0, text:"", done:false });
   const [mapKey, setMapKey] = useState("");
   const [assistantOpen, setAssistantOpen] = useState(false);
   const mapStatus = useGoogleMaps(mapKey);
@@ -402,7 +379,7 @@ export default function App() {
   const profile = useMemo(() => ({ ...answers }), [answers]);
   const price = plan ? planPrice(plan) : null;
   const stepIdx = STEPS.indexOf(step);
-  const allAnswered = PREF_GROUPS.every((g) => answers[g.id]);
+  const allAnswered = PREF_GROUPS.every((g) => (g.multi ? (answers[g.id] || []).length > 0 : answers[g.id]));
 
   useEffect(() => {
     if (step !== "payment" || !plan) return;
@@ -457,26 +434,39 @@ export default function App() {
   function addDay() { setPlan((p) => ({ ...p, days:[...p.days, { slots:[] }], nights: p.nights + 1 })); }
   function removeDay() { setPlan((p) => p.days.length > 1 ? ({ ...p, days: p.days.slice(0, -1), nights: Math.max(1, p.nights - 1) }) : p); }
 
-  function confirm() {
-    setBooking({ ref: "IPH-" + Math.floor(1000 + Math.random() * 9000), name: form.name || "Traveller", email: form.email || "you@example.com" });
-    go("invoice");
+  async function confirm() {
+    if (!form.name.trim() || !form.email.trim()) { setBookingError("Add your name and email first."); return; }
+    setSubmitting(true); setBookingError(null);
+    try {
+      const pkg = PACKAGES.find((p) => p.id === pkgId);
+      const result = await createBookingAction({
+        customerName: form.name.trim(),
+        email: form.email.trim(),
+        packageCode: pkg ? pkg.code : plan.tier,
+        pax: plan.travelers,
+        tourDate: tripDate || new Date().toISOString(),
+        nights: plan.nights,
+        totalPrice: Math.round(price.total),
+        progress: { plan, profile, angle: plan.angle, visited: {}, bucketDone: {} },
+      });
+      setBooking({
+        ref: "IPH-" + result.id,
+        accessToken: result.accessToken,
+        name: result.customerName,
+        email: result.email,
+      });
+      go("invoice");
+    } catch (err) {
+      setBookingError(err instanceof Error ? err.message : "Couldn't confirm the booking — try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
   function sendChat(text) {
     const t = (text ?? chatIn).trim(); if (!t) return;
     setChat((c) => [...c, { who:"me", text:t }, { who:"bot", text: botReply(t) }]); setChatIn("");
   }
-  function toggleVisited(di, si) { setVisited((v) => ({ ...v, [ckey(di, si)]: !v[ckey(di, si)] })); }
-  function toggleBucket(di, si, idx) { const k = ckey(di, si) + "-" + idx; setBucketDone((b) => ({ ...b, [k]: !b[k] })); }
-
-  function refinedNote() {
-    if (!plan) return "";
-    const counts = {}; plan.days.forEach((d) => d.slots.forEach((id) => { const c = byId(id).cat; counts[c] = (counts[c] || 0) + 1; }));
-    const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
-    if (top && top[0] !== profile.interest) return "You leaned into " + CATS[top[0]].label.toLowerCase() + " more than your stated " + CATS[profile.interest].label.toLowerCase() + ". Next time we'll surface that first.";
-    return "Your choices matched your profile closely — we'll keep " + CATS[profile.interest].label.toLowerCase() + " front and centre next time.";
-  }
-
-  const assistantEligible = ["draft","package","pricing","payment","invoice","trip"].includes(step);
+  const assistantEligible = ["draft","package","pricing","payment","invoice"].includes(step);
 
   return (
     <div className="ip">
@@ -499,7 +489,7 @@ export default function App() {
       </div>
 
       <div className="ip-wrap" style={{ paddingTop:40, paddingBottom:40 }}>
-        {step === "access" && <Access returning={returning} onNext={() => go(returning ? "draft" : "dates")} />}
+        {step === "access" && <Access onNext={() => go("dates")} />}
         {step === "dates" && <DatesScreen tripDate={tripDate} setTripDate={setTripDate} nights={nights} setNights={setNights} onBack={() => go("access")} onNext={() => go("prefs")} />}
         {step === "prefs" && <Prefs answers={answers} setAnswers={setAnswers} allAnswered={allAnswered} onBack={() => go("dates")} onDone={initDraft} />}
         {step === "draft" && plan && <Draft plan={plan} profile={profile} price={price} tripDate={tripDate} mapKey={mapKey} setMapKey={setMapKey} mapStatus={mapStatus}
@@ -510,11 +500,8 @@ export default function App() {
           addDay={addDay} removeDay={removeDay} onBack={() => go("prefs")} onNext={() => go("package")} />}
         {step === "package" && plan && <PackageScreen plan={plan} pkgId={pkgId} onPick={choosePackage} onBack={() => go("draft")} />}
         {step === "pricing" && plan && price && <Pricing plan={plan} price={price} pkgId={pkgId} onEditDraft={() => go("draft")} onEditPackage={() => go("package")} onBack={() => go("package")} onNext={() => go("payment")} />}
-        {step === "payment" && plan && <Payment plan={plan} price={price} avail={avail} form={form} setForm={setForm} onBack={() => go("pricing")} onConfirm={confirm} />}
-        {step === "invoice" && booking && <Invoice plan={plan} price={price} booking={booking} tripDate={tripDate} notifyDone={notifyDone} onNext={() => go("trip")} />}
-        {step === "trip" && plan && <TripJourney plan={plan} tripDate={tripDate} visited={visited} toggleVisited={toggleVisited} bucketDone={bucketDone} toggleBucket={toggleBucket} onFinish={() => go("review")} />}
-        {step === "review" && <Review survey={survey} setSurvey={setSurvey} onNext={() => go("refine")} />}
-        {step === "refine" && <Refine note={refinedNote()} onAgain={() => { setReturning(true); setPlan(null); setPkgId(null); setBooking(null); setVisited({}); setBucketDone({}); setSurvey({ stars:0, text:"", done:false }); go("access"); }} />}
+        {step === "payment" && plan && <Payment plan={plan} price={price} avail={avail} form={form} setForm={setForm} submitting={submitting} bookingError={bookingError} onBack={() => go("pricing")} onConfirm={confirm} />}
+        {step === "invoice" && booking && <Invoice plan={plan} price={price} booking={booking} tripDate={tripDate} notifyDone={notifyDone} profile={profile} />}
       </div>
 
       {sheet && (
@@ -583,20 +570,15 @@ function MapBackground() {
 }
 
 /* ------------------------------ 1. Access ------------------------------ */
-function Access({ returning, onNext }) {
+function Access({ onNext }) {
   return (
     <div className="ip-fade" style={{ paddingTop:20 }}>
       <div className="ip-eye" style={{ marginBottom:18 }}>Step 01 · Welcome</div>
-      {returning && (
-        <div className="ip-panel" style={{ padding:"12px 16px", marginBottom:24, borderColor:"var(--sage)", display:"flex", gap:10, alignItems:"center" }}>
-          <span className="ip-pulse" /><span style={{ fontSize:14 }}>Welcome back — your last trip's saved. We'll skip straight to a fresh draft.</span>
-        </div>
-      )}
       <h2 className="ip-disp" style={{ fontSize:"clamp(30px,6vw,48px)" }}>Let's plan Ipoh.</h2>
       <p className="ip-ital ip-mut" style={{ fontSize:19, marginTop:14, maxWidth:520, lineHeight:1.4 }}>
         Old Town shophouses and cave temples, limestone hills and hot springs, unmissable dim sum. Pick your dates first.
       </p>
-      <div style={{ marginTop:36 }}><button className="ip-btn" onClick={onNext}>{returning ? "Start a new trip →" : "Begin →"}</button></div>
+      <div style={{ marginTop:36 }}><button className="ip-btn" onClick={onNext}>Begin →</button></div>
     </div>
   );
 }
@@ -670,27 +652,46 @@ function DatesScreen({ tripDate, setTripDate, nights, setNights, onBack, onNext 
 
 /* ------------------------------ 3. Preferences (single page, click-to-highlight) ------------------------------ */
 function Prefs({ answers, setAnswers, allAnswered, onBack, onDone }) {
-  const pick = (gid, v) => setAnswers((a) => ({ ...a, [gid]: v }));
-  const doneCount = PREF_GROUPS.filter((g) => answers[g.id]).length;
+  const isSel = (g, v) => (g.multi ? (answers[g.id] || []).includes(v) : answers[g.id] === v);
+  const pick = (g, v) => setAnswers((a) => {
+    if (!g.multi) {
+      const next = { ...a, [g.id]: v };
+      // "room" options depend on group size — a stale pick from a
+      // different group (e.g. "twin beds" from when it was a couple)
+      // shouldn't silently carry over once the group changes
+      if (g.id === "group" && a.room) {
+        const stillValid = (ROOM_OPTIONS[v] || ROOM_OPTIONS.couple).some(([id]) => id === a.room);
+        if (!stillValid) delete next.room;
+      }
+      return next;
+    }
+    const cur = a[g.id] || [];
+    const nextList = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v];
+    return { ...a, [g.id]: nextList };
+  });
+  const doneCount = PREF_GROUPS.filter((g) => (g.multi ? (answers[g.id] || []).length > 0 : answers[g.id])).length;
   return (
     <div className="ip-fade" style={{ paddingTop:8 }}>
       <div className="ip-eye" style={{ marginBottom:14 }}>Step 03 · Preferences</div>
       <h2 className="ip-disp" style={{ fontSize:"clamp(28px,5.4vw,42px)" }}>A few quick choices.</h2>
       <p className="ip-ital ip-mut" style={{ fontSize:17, marginTop:10, marginBottom:8 }}>Tap what fits — everything's changeable later.</p>
 
-      {PREF_GROUPS.map((g) => (
-        <div className="ip-pgroup" key={g.id}>
-          <div style={{ display:"flex", alignItems:"baseline", justifyContent:"space-between", flexWrap:"wrap", gap:6 }}>
-            <div className="ip-serif" style={{ fontSize:19 }}>{g.label}</div>
-            <div className="ip-mut" style={{ fontSize:12.5 }}>{g.help}</div>
+      {PREF_GROUPS.map((g) => {
+        const options = g.optionsFor ? g.optionsFor(answers) : g.options;
+        return (
+          <div className="ip-pgroup" key={g.id}>
+            <div style={{ display:"flex", alignItems:"baseline", justifyContent:"space-between", flexWrap:"wrap", gap:6 }}>
+              <div className="ip-serif" style={{ fontSize:19 }}>{g.label}</div>
+              <div className="ip-mut" style={{ fontSize:12.5 }}>{g.help}</div>
+            </div>
+            <div className="ip-pgrid" role="group" aria-label={g.label}>
+              {options.map(([v, l]) => (
+                <button key={v} className={"ip-pchip " + (isSel(g, v) ? "sel" : "")} aria-pressed={isSel(g, v)} onClick={() => pick(g, v)}>{l}</button>
+              ))}
+            </div>
           </div>
-          <div className="ip-pgrid" role="group" aria-label={g.label}>
-            {g.options.map(([v, l]) => (
-              <button key={v} className={"ip-pchip " + (answers[g.id] === v ? "sel" : "")} aria-pressed={answers[g.id] === v} onClick={() => pick(g.id, v)}>{l}</button>
-            ))}
-          </div>
-        </div>
-      ))}
+        );
+      })}
 
       <div className="ip-bar">
         <div className="ip-mono ip-mut" style={{ fontSize:11.5, letterSpacing:".08em" }}>{doneCount} / {PREF_GROUPS.length} answered</div>
@@ -712,7 +713,7 @@ const dayTheme = (slots) => {
 function planSentence(profile, plan) {
   const g = { solo:"a solo trip", couple:"a trip for two", family:"a family trip", friends:"a trip with friends" }[profile.group];
   const pace = { gentle:"gentle", balanced:"balanced", full:"full" }[profile.pace];
-  return "A " + pace + " " + plan.nights + "-day " + CATS[profile.interest].label.toLowerCase() + " plan — " + g + ", staying in " + TIER_LABEL[plan.tier].toLowerCase() + ".";
+  return "A " + pace + " " + plan.nights + "-day " + interestLabel(profile.interest) + " plan — " + g + ", staying in " + TIER_LABEL[plan.tier].toLowerCase() + ".";
 }
 
 function Draft({ plan, profile, price, tripDate, mapKey, setMapKey, mapStatus, onAngle, openDetail, openPicker, openSettings, addDay, removeDay, onBack, onNext }) {
@@ -743,7 +744,10 @@ function Draft({ plan, profile, price, tripDate, mapKey, setMapKey, mapStatus, o
         </div>
         <button className="ip-btn ip-ghost ip-sm" onClick={openSettings}>Trip settings</button>
       </div>
-      <p className="ip-mut" style={{ fontSize:13.5, marginBottom:14 }}>Staying at <b>{stay.name}</b> · {plan.travelers} {plan.travelers === 1 ? "traveller" : "travellers"}.</p>
+      <p className="ip-mut" style={{ fontSize:13.5, marginBottom:14 }}>
+        Staying at <b>{stay.name}</b> · {plan.travelers} {plan.travelers === 1 ? "traveller" : "travellers"}
+        {profile.room ? " · " + (ROOM_LABEL[profile.room] || profile.room) : ""}.
+      </p>
 
       {view === "list" && (
         <div>
@@ -958,7 +962,7 @@ function Pricing({ plan, price, pkgId, onEditDraft, onEditPackage, onBack, onNex
 }
 
 /* ------------------------------ 7. Payment ------------------------------ */
-function Payment({ plan, price, avail, form, setForm, onBack, onConfirm }) {
+function Payment({ plan, price, avail, form, setForm, submitting, bookingError, onBack, onConfirm }) {
   const paid = []; plan.days.forEach((d) => d.slots.forEach((id) => { if (byId(id).entry > 0) paid.push(id); }));
   const ids = []; plan.days.forEach((d) => d.slots.forEach((id) => ids.push(id)));
   const allOpen = ids.length > 0 && ids.every((id) => avail[id] === "open");
@@ -982,7 +986,10 @@ function Payment({ plan, price, avail, form, setForm, onBack, onConfirm }) {
         <div style={{ marginBottom:12 }}><span className="ip-mono ip-mut" style={{ fontSize:10.5, letterSpacing:".14em", textTransform:"uppercase", display:"block", marginBottom:6 }}>Email for documents</span><input className="ip-input" placeholder="you@example.com" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email:e.target.value }))} /></div>
         <div className="ip-input" style={{ display:"flex", justifyContent:"space-between", alignItems:"center", background:"var(--cream)", color:"rgba(36,26,20,.5)", marginBottom:14 }}><span className="ip-mono" style={{ fontSize:13 }}>•••• •••• •••• 0000</span><span className="ip-chip">demo — no charge</span></div>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", marginBottom:14 }}><span className="ip-serif" style={{ fontSize:16 }}>Total due</span><span className="ip-serif" style={{ fontSize:26, color:"var(--clay)" }}>{RM(price.total)}</span></div>
-        <button className="ip-btn" style={{ width:"100%", justifyContent:"center" }} disabled={!allOpen} onClick={onConfirm}>{allOpen ? "Pay & confirm (demo) →" : "Waiting on availability…"}</button>
+        {bookingError && <div style={{ marginBottom:12, fontSize:13, color:"var(--signal, #b23a2e)" }}>{bookingError}</div>}
+        <button className="ip-btn" style={{ width:"100%", justifyContent:"center" }} disabled={!allOpen || submitting} onClick={onConfirm}>
+          {submitting ? "Confirming…" : allOpen ? "Pay & confirm (demo) →" : "Waiting on availability…"}
+        </button>
       </div>
       <button className="ip-link" style={{ marginTop:18 }} onClick={onBack}>← Back to pricing</button>
     </div>
@@ -1002,12 +1009,13 @@ function Line({ label, state }) {
 }
 
 /* ------------------------------ 8. Invoice + trip details ------------------------------ */
-function Invoice({ plan, price, booking, tripDate, notifyDone, onNext }) {
+function Invoice({ plan, price, booking, tripDate, notifyDone, profile }) {
   const [open, setOpen] = useState("itinerary");
   const stay = stayById(plan.stayId);
   const driver = plan.addOns.includes("driver") ? driverFor(booking.ref) : null;
+  const roomLabel = profile?.room ? (ROOM_LABEL[profile.room] || profile.room) : null;
   const download = () => {
-    let t = "K-IPOH-CHI · IPOH ITINERARY\n" + booking.ref + "\nLead: " + booking.name + "\nStay: " + stay.name + " (" + plan.nights + " nights)\n\n";
+    let t = "K-IPOH-CHI · IPOH ITINERARY\n" + booking.ref + "\nLead: " + booking.name + "\nStay: " + stay.name + " (" + plan.nights + " nights)\n" + (roomLabel ? "Room: " + roomLabel + "\n" : "") + "\n";
     plan.days.forEach((d, i) => { t += "Day " + (i + 1) + (tripDate ? " · " + fmtDate(dateForDay(tripDate, i)) : "") + "\n"; d.slots.forEach((id) => { const p = byId(id); t += "  · " + p.name + " — " + p.hours + "\n    " + p.link + "\n"; }); t += "\n"; });
     if (driver) t += "Driver: " + driver.name + " · " + driver.car + " · " + driver.plate + " · " + driver.phone + "\n\n";
     t += "Total (demo): " + RM(price.total) + "\n";
@@ -1026,6 +1034,15 @@ function Invoice({ plan, price, booking, tripDate, notifyDone, onNext }) {
       <div className="ip-panel ip-dark" style={{ padding:"16px 18px", marginBottom:14, display:"flex", gap:10, alignItems:"center", borderColor:"var(--ink)" }}>
         <Check light /><span style={{ fontSize:14.5 }}>Booking <b className="ip-mono" style={{ color:"var(--clay)" }}>{booking.ref}</b> confirmed. Documents sent to <b>{booking.email}</b>.</span>
       </div>
+      {booking.accessToken && (
+        <div className="ip-panel" style={{ padding:"14px 16px", marginBottom:14, borderColor:"var(--clay)" }}>
+          <div className="ip-mono" style={{ fontSize:10, letterSpacing:".14em", textTransform:"uppercase", color:"var(--clay)", marginBottom:6 }}>Your trip link — bookmark this</div>
+          <p style={{ fontSize:13.5, margin:"0 0 8px", lineHeight:1.5 }}>No password needed. Come back to this link on the day — it's how you mark stops, report an issue, and leave feedback afterward.</p>
+          <a href={"/trip/" + booking.accessToken} className="ip-mono" style={{ fontSize:13, color:"var(--ink)", wordBreak:"break-all" }}>
+            {(typeof window !== "undefined" ? window.location.host : "kipohchi.my") + "/trip/" + booking.accessToken}
+          </a>
+        </div>
+      )}
       <div className="ip-panel" style={{ padding:"12px 16px", marginBottom:22, display:"flex", gap:10, alignItems:"center" }}>
         {notifyDone ? <Check /> : <span className="ip-pulse" />}
         <span className="ip-mut" style={{ fontSize:13.5 }}>{notifyDone ? "Stay, driver and paid attractions all notified ✓" : "Notifying your stay and partners…"}</span>
@@ -1062,7 +1079,12 @@ function Invoice({ plan, price, booking, tripDate, notifyDone, onNext }) {
       {acc("tickets", "Tickets & vouchers",
         <div>
           <div className="ip-panel" style={{ padding:"10px 12px", marginBottom:8, display:"flex", justifyContent:"space-between" }}>
-            <div><div style={{ fontSize:14 }}>{stay.name}</div><div className="ip-mut" style={{ fontSize:12 }}>{plan.nights} nights</div></div>
+            <div>
+              <div style={{ fontSize:14 }}>{stay.name}</div>
+              <div className="ip-mut" style={{ fontSize:12 }}>
+                {plan.nights} nights{roomLabel ? " · " + roomLabel : ""}
+              </div>
+            </div>
             <div className="ip-mono" style={{ fontSize:12, color:"var(--clay)" }}>{booking.ref}-STAY</div>
           </div>
           {plan.days.flatMap((d) => d.slots).filter((id) => byId(id).entry > 0).map((id, i) => (
@@ -1082,7 +1104,10 @@ function Invoice({ plan, price, booking, tripDate, notifyDone, onNext }) {
           <div style={{ display:"flex", justifyContent:"space-between" }}><span className="ip-serif" style={{ fontSize:15 }}>Paid (demo)</span><span className="ip-mono" style={{ fontSize:15, color:"var(--clay)" }}>{RM(price.total)}</span></div>
         </div>
       )}
-      <div style={{ marginTop:32 }}><button className="ip-btn" onClick={onNext}>Start the trip →</button></div>
+      <div style={{ marginTop:32 }}>
+        <a href={"/trip/" + booking.accessToken} className="ip-btn" style={{ textDecoration:"none" }}>Open my trip →</a>
+        <p className="ip-mut" style={{ fontSize:12, marginTop:10 }}>This is the exact link above — nothing new to remember. It works today or on the day you travel.</p>
+      </div>
     </div>
   );
 }
@@ -1097,9 +1122,8 @@ function botReply(text) {
   if (/temple|cave|castle|nature|hike/.test(t)) return "The cave temples and hillside viewpoints pair well with a morning start before the heat. You can add any of them from the plan's 'add a place' list, or see them on the map view.";
   if (/map|route|direction/.test(t)) return "Open the Map tab on your draft — you'll see each day's stops, and a button to open the real route in Google Maps.";
   if (/driver|car|pickup/.test(t)) return "Your driver's details are on the Invoice & trip details page — name, car, plate and phone, with the pickup time.";
-  if (/bucket|checklist|things to do/.test(t)) return "Each stop on the trip page has its own bucket list — little things to do right there, like talking to a local or trying something you can't read the name of.";
-  if (/hi|hello|hey|thanks|thank/.test(t)) return "Any time. Ask me about changes, packing, food, the driver, or your bucket list — or say 'human' for a person.";
-  return "I can help with changes to your plan, what to pack, food, sights, your driver, and your bucket list. If I can't sort it, say 'human'.";
+  if (/hi|hello|hey|thanks|thank/.test(t)) return "Any time. Ask me about changes, packing, food, or the driver — or say 'human' for a person.";
+  return "I can help with changes to your plan, what to pack, food, sights, and your driver. If I can't sort it, say 'human'.";
 }
 function FloatingAssistant({ open, setOpen, chat, chatIn, setChatIn, sendChat }) {
   const end = useRef(null);
@@ -1124,145 +1148,6 @@ function FloatingAssistant({ open, setOpen, chat, chatIn, setChatIn, sendChat })
       )}
       <button className="ip-fab" onClick={() => setOpen((o) => !o)} aria-label="Open trip assistant"><ChatIcon /></button>
     </>
-  );
-}
-
-/* ------------------------------ 10. Review ------------------------------ */
-function Review({ survey, setSurvey, onNext }) {
-  if (survey.done) return (
-    <div className="ip-fade">
-      <div className="ip-eye" style={{ marginBottom:16 }}>Step 10 · Feedback</div>
-      <div className="ip-panel" style={{ padding:"16px 18px", display:"flex", gap:10, alignItems:"center", borderColor:"var(--sage)" }}>
-        <Check /><span style={{ fontSize:14.5 }}>Thanks — your {survey.stars}-star rating is in. It feeds straight into your profile.</span>
-      </div>
-      <div style={{ marginTop:32 }}><button className="ip-btn" onClick={onNext}>See how your profile changed →</button></div>
-    </div>
-  );
-  return (
-    <div className="ip-fade">
-      <div className="ip-eye" style={{ marginBottom:16 }}>Step 10 · Post-trip survey</div>
-      <h2 className="ip-disp" style={{ fontSize:"clamp(24px,4.4vw,34px)" }}>How was Ipoh?</h2>
-      <p className="ip-mut" style={{ fontSize:14.5, marginTop:12, marginBottom:22 }}>Sent automatically once your trip wraps up. One rating, one optional note.</p>
-      <div className="ip-panel" style={{ padding:22, maxWidth:460 }}>
-        <span className="ip-mono ip-mut" style={{ fontSize:10.5, letterSpacing:".14em", textTransform:"uppercase", display:"block", marginBottom:8 }}>Your rating</span>
-        <div style={{ display:"flex", marginBottom:16 }}>{[1,2,3,4,5].map((n) => <button key={n} className={"ip-star " + (n <= survey.stars ? "on" : "")} onClick={() => setSurvey((s) => ({ ...s, stars:n }))} aria-label={n + " stars"}>★</button>)}</div>
-        <span className="ip-mono ip-mut" style={{ fontSize:10.5, letterSpacing:".14em", textTransform:"uppercase", display:"block", marginBottom:8 }}>Anything to tell us?</span>
-        <textarea className="ip-input" rows={3} placeholder="The food was the highlight…" value={survey.text} onChange={(e) => setSurvey((s) => ({ ...s, text:e.target.value }))} />
-        <button className="ip-btn" style={{ marginTop:16 }} disabled={!survey.stars} onClick={() => setSurvey((s) => ({ ...s, done:true }))}>Submit</button>
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------ 11. Refine ------------------------------ */
-function Refine({ note, onAgain }) {
-  return (
-    <div className="ip-fade">
-      <div className="ip-eye" style={{ marginBottom:16 }}>Step 11 · Next time</div>
-      <h2 className="ip-disp" style={{ fontSize:"clamp(26px,5vw,44px)", maxWidth:560 }}>The loop closes — and the next trip starts easier.</h2>
-      <p className="ip-mut" style={{ fontSize:14.5, marginTop:14, marginBottom:24, maxWidth:560 }}>Your choices, your bucket-list ticks, and your feedback update the profile. Come back and your answers are pre-filled.</p>
-      <div className="ip-panel" style={{ padding:"18px 20px", borderColor:"var(--clay)", marginBottom:30 }}>
-        <div className="ip-mono" style={{ fontSize:10.5, letterSpacing:".14em", textTransform:"uppercase", color:"var(--clay)", marginBottom:8 }}>What we learned</div>
-        <p className="ip-serif" style={{ fontSize:18.5, margin:0, lineHeight:1.4 }}>{note}</p>
-      </div>
-      <div style={{ display:"flex", gap:12, flexWrap:"wrap" }}>
-        <button className="ip-btn" onClick={onAgain}>Plan another Ipoh trip →</button>
-        <Link href="/" className="ip-btn ip-ghost" style={{ textDecoration:"none" }}>Back to kipohchi.my</Link>
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------ 9. On your trip — journey + bucket lists ------------------------------ */
-function TripJourney({ plan, tripDate, visited, toggleVisited, bucketDone, toggleBucket, onFinish }) {
-  const flat = [];
-  plan.days.forEach((d, di) => d.slots.forEach((id, si) => flat.push({ di, si, id })));
-  const totalStops = flat.length;
-  const visitedCount = flat.filter((f) => visited[ckey(f.di, f.si)]).length;
-  const bucketTotal = flat.reduce((s, f) => s + bucketListFor(byId(f.id)).length, 0);
-  const bucketDoneCount = Object.values(bucketDone).filter(Boolean).length;
-  const nextIdx = flat.findIndex((f) => !visited[ckey(f.di, f.si)]);
-
-  return (
-    <div className="ip-fade">
-      <div className="ip-eye" style={{ marginBottom:16 }}>Step 09 · On your trip</div>
-      <h2 className="ip-disp" style={{ fontSize:"clamp(26px,4.6vw,38px)" }}>Follow the journey.</h2>
-      <p className="ip-mut" style={{ fontSize:14.5, marginTop:12, marginBottom:20 }}>Mark each stop as you go, and work through its bucket list — small things worth doing right there.</p>
-
-      <div style={{ display:"flex", gap:22, flexWrap:"wrap", marginBottom:26 }}>
-        <div style={{ flex:1, minWidth:160 }}>
-          <div className="ip-mono ip-mut" style={{ fontSize:10.5, letterSpacing:".1em", textTransform:"uppercase", marginBottom:6 }}>Stops visited</div>
-          <div className="ip-prog" style={{ background:"var(--soft)" }}><div className="ip-prog-bar" style={{ width: (totalStops ? visitedCount / totalStops * 100 : 0) + "%" }} /></div>
-          <div className="ip-mono" style={{ fontSize:12, marginTop:6 }}>{visitedCount} / {totalStops}</div>
-        </div>
-        <div style={{ flex:1, minWidth:160 }}>
-          <div className="ip-mono ip-mut" style={{ fontSize:10.5, letterSpacing:".1em", textTransform:"uppercase", marginBottom:6 }}>Bucket list ticked</div>
-          <div className="ip-prog" style={{ background:"var(--soft)" }}><div className="ip-prog-bar" style={{ width: (bucketTotal ? bucketDoneCount / bucketTotal * 100 : 0) + "%", background:"var(--sage)" }} /></div>
-          <div className="ip-mono" style={{ fontSize:12, marginTop:6 }}>{bucketDoneCount} / {bucketTotal}</div>
-        </div>
-      </div>
-
-      {plan.days.map((day, di) => (
-        <div key={di} style={{ marginBottom:20 }}>
-          <div className="ip-mono" style={{ fontSize:11, letterSpacing:".14em", textTransform:"uppercase", color:"var(--clay)", marginBottom:10 }}>
-            Day {di + 1}{tripDate ? " · " + fmtDate(dateForDay(tripDate, di)) : ""}
-          </div>
-          {day.slots.map((id, si) => {
-            const flatIdx = flat.findIndex((f) => f.di === di && f.si === si);
-            const status = visited[ckey(di, si)] ? "done" : flatIdx === nextIdx ? "now" : "upcoming";
-            return (
-              <Checkpoint key={si} place={byId(id)} number={flatIdx + 1} status={status}
-                visited={!!visited[ckey(di, si)]} onToggleVisited={() => toggleVisited(di, si)}
-                bucket={bucketListFor(byId(id))} bucketDone={bucketDone} di={di} si={si} onToggleBucket={(idx) => toggleBucket(di, si, idx)}
-                defaultOpen={flatIdx === nextIdx} />
-            );
-          })}
-          {day.slots.length === 0 && <div className="ip-mut ip-ital" style={{ fontSize:14, padding:"6px 2px" }}>No stops planned for this day.</div>}
-        </div>
-      ))}
-
-      <div className="ip-bar">
-        <div className="ip-mut" style={{ fontSize:12.5 }}>{visitedCount === totalStops && totalStops > 0 ? "All stops visited — nicely done." : "Mark stops as you go."}</div>
-        <button className="ip-btn" onClick={onFinish}>Wrap up the trip →</button>
-      </div>
-    </div>
-  );
-}
-
-function Checkpoint({ place, number, status, visited, onToggleVisited, bucket, bucketDone, di, si, onToggleBucket, defaultOpen }) {
-  const [open, setOpen] = useState(!!defaultOpen);
-  return (
-    <div className={"ip-ckpt " + (status === "now" ? "now" : "")}>
-      <button className="ip-ckpt-h" onClick={() => setOpen((o) => !o)}>
-        <span className={"ip-ckpt-num " + (status === "done" ? "done" : status === "now" ? "now" : "")}>{status === "done" ? <Check inline light /> : number}</span>
-        <span style={{ flex:1 }}>
-          <span className="ip-serif" style={{ fontSize:16.5, display:"block" }}>{place.name}</span>
-          <span className="ip-mono ip-mut" style={{ fontSize:10.5, letterSpacing:".08em", textTransform:"uppercase" }}>
-            {status === "now" ? "You are here" : status === "done" ? "Visited" : "Upcoming"} · {CATS[place.cat].tag}
-          </span>
-        </span>
-        <Chevron />
-      </button>
-      {open && (
-        <div className="ip-fade" style={{ padding:"0 16px 16px" }}>
-          <p style={{ fontSize:13.5, lineHeight:1.5, margin:"0 0 12px" }}>{place.expect}</p>
-          <div className="ip-mono ip-mut" style={{ fontSize:10, letterSpacing:".14em", textTransform:"uppercase", marginBottom:8 }}>Bucket list for this stop</div>
-          <div style={{ marginBottom:14 }}>
-            {bucket.map((item, idx) => {
-              const k = ckey(di, si) + "-" + idx;
-              const on = !!bucketDone[k];
-              return (
-                <div key={idx} className="ip-bucket-row" onClick={() => onToggleBucket(idx)}>
-                  <span className={"ip-cb " + (on ? "on" : "")}>{on && <Check inline light />}</span>
-                  <span className={"ip-bucket-text " + (on ? "done" : "")}>{item}</span>
-                </div>
-              );
-            })}
-          </div>
-          <button className={"ip-btn ip-sm " + (visited ? "ip-ghost" : "")} onClick={onToggleVisited}>{visited ? "Mark as not yet visited" : "Mark as visited"}</button>
-        </div>
-      )}
-    </div>
   );
 }
 
